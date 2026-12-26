@@ -1,85 +1,75 @@
-# Synchronous Web Scrapping Project
-#
-#
+# News Article Scraper
 
-## Overview
-This project is all about simplifying and automating web scraping. The goal is to extract useful information like links, article headlines, authors, and publication dates from websites. Using Python libraries like [BeautifulSoup] and [requests], we efficiently pull and process HTML content. To keep things clean, we also filter out irrelevant social media links like Twitter and Instagram.
+A Python scraper that collects article links from a news page and extracts each article's **heading, author, publication date, category and text** into CSV files.
 
-## Features
-• Extract Links: Automatically grabs all the links from a webpage.
+It is written to be a **polite, responsible scraper**:
+- it checks `robots.txt` before every request
+- it waits between requests (1 second by default)
+- it sends an honest User-Agent
+- it skips social-media links and links to other sites
 
-• Filter Social Media Links: Skips over distracting social media URLs, so you're left with only the relevant data.
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Requests](https://img.shields.io/badge/Requests-2CA5E0) ![BeautifulSoup](https://img.shields.io/badge/BeautifulSoup-4B8BBE) ![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)
 
-• Retrieve Article Metadata: Extracts key details like article heading, author, publication date, and content.
+## Quick start
 
-• Scalable Solution: The scraping process can be easily tailored to work with various websites, even if they have different HTML structures.
+```bash
+pip install -r requirements.txt
+python scraper.py https://thehimalayantimes.com/nepal --limit 20
+```
 
+Example run:
 
-## Libraries Used
-• requests: Sends HTTP requests and fetches web content (used in the original method).
+```
+Collecting links from https://thehimalayantimes.com/nepal
+Saved 68 links to links.csv
+4 of them look like articles; visiting those
+[1/4] https://thehimalayantimes.com/nepal/nepal-moves-to-reopen-solar-power-licensing-and-ppa-process
+...
+Saved 4 articles to articles.csv
+```
 
-• BeautifulSoup: Parses HTML and extracts the data you need from it.
+`articles.csv` columns: `heading, author, published, category, url, content`.
 
-• pandas: Organizes your scraped data, making it easy to save as a CSV file or analyze.
+### Options
 
+| Option | Default | Meaning |
+|---|---|---|
+| `--limit` | 20 | Maximum number of articles to visit |
+| `--delay` | 1.0 | Seconds to wait between requests |
+| `--links-csv` | `links.csv` | Where to save all links found |
+| `--articles-csv` | `articles.csv` | Where to save article data |
 
-## Performance Considerations
-Since the project currently uses a synchronous scraping approach, it processes one web page at a time. This is perfectly adequate for small-scale scraping tasks or situations where you are only dealing with a handful of pages.
+## How it works
 
-However, if you need to scrape a large number of websites or web pages, the synchronous approach may become slower due to the sequential processing of each request.
+1. **Collect links:** download the start page, turn relative links into absolute ones with `urljoin`, and keep only unique links on the same site.
+2. **Filter:** drop social-media domains (matched on the real hostname, so `notfacebook.com` is not caught by mistake). Keep only links shaped like articles, `/<section>/<long-slug>`, so menu pages are skipped.
+3. **Extract:** for each article, read the fields with CSS selectors and take the category from the URL path.
+4. **Save:** write both result sets to CSV.
 
+The selectors in `SELECTORS` match The Himalayan Times as of December 2026. To scrape a different site, change those four selectors.
 
-## Use Cases and Application Areas
+## Tests
 
-This project is ideal for a variety of scenarios:
+```bash
+pip install pytest
+pytest
+```
 
-• Content Aggregation: Automatically gather articles or blog posts from different websites for content curation.
+The tests cover social-media detection (including look-alike domains) and the article-URL filter.
 
-• SEO Monitoring: Collect backlinks, keywords, or meta-data to analyze competitors' SEO strategies.
+## Files
 
-• Market Research: Extract data from competitors’ websites to study their products, pricing, and customer reviews.
+| File | What it is |
+|---|---|
+| `scraper.py` | The command-line scraper |
+| `100.ipynb` | Original notebook, with an explanation of each step |
+| `tests/` | Unit tests |
 
-• Data Collection for Analysis: Pull structured data from websites to feed into data analysis or machine learning models.
+## Limitations and next steps
 
-• Job Scraping: Gather job postings from job boards or company websites for research purposes.
+- Pages that load content with JavaScript need a browser tool such as Selenium or Playwright (see my [Automated PDF Downloader](https://github.com/KrishamA1/Automated-PDF-Downloader)).
+- Requests are made one at a time. `asyncio` and `aiohttp` could fetch several pages at once, with a limit on how many run in parallel so the site isn't overloaded.
 
+## Responsible use
 
-## Limitations
-• Sequential Processing: Each webpage is scraped one after the other, which could lead to slower performance when working with large-scale data scraping tasks.
-
-• Dynamic Content: This project is limited to scraping static web content. Websites that load data dynamically using JavaScript (like single-page applications) may require additional tools such as Selenium for proper scraping.
-
-
-## Future Improvement: Asynchronous Scraping
-To improve the speed and scalability of the project, asynchronous scraping could be implemented. By using libraries like [aiohttp] and [asyncio], the program could send multiple requests at the same time, making it much faster for scraping large numbers of web pages.
-
-Here's why asynchronous scraping is recommended:
-
-• Faster: Asynchronous scraping allows multiple requests to be processed concurrently, significantly reducing the total time taken for scraping.
-
-• Efficient Resource Usage: It makes better use of CPU and network resources by avoiding idle time while waiting for page responses.
-
-## Conclusion
-
-This web scraping project offers a straightforward and efficient solution for extracting useful data from websites, such as links and article metadata, using Python’s requests and BeautifulSoup libraries. The synchronous approach implemented here is simple and works well for small to medium-scale tasks, making it ideal for projects like content aggregation, SEO monitoring, and market research. However, as the project scales or the number of web pages increases, performance can become a limitation due to the sequential processing of requests.
-
-For those looking to take this project further, implementing asynchronous scraping could significantly improve speed and resource efficiency, especially when dealing with large datasets. Overall, this project lays a solid foundation for web scraping and can be enhanced with additional features to handle more complex scraping tasks or larger data volumes.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Only scrape sites whose terms allow it, keep the request rate low, and don't republish copyrighted article text. This project is for learning.
